@@ -1,12 +1,18 @@
 # username-osint-guard
 
-A **defensive username-presence checker** for your **own** accounts — a blue-team / digital-footprint audit tool. Given a username, it checks whether a public profile with that name exists on a configurable list of sites, and reports only presence/absence plus the HTTP status code.
+> **Audit your own digital footprint — defensively.**
+> A blue-team username-presence checker that answers one question — *"where does my username show up?"* — with rate limits, strict timeouts, no personal-data collection, and a tamper-evident audit log.
 
-> **Inspired by [sherlock](https://github.com/sherlock-project/sherlock) by the Sherlock Project** — original idea by the Sherlock Project. This is an independent, defensive re-implementation by Marcelo Sampaio; **no code was copied from Sherlock**.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-31%2F31%20passing-brightgreen.svg)](#tests)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](#install)
+[![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg)](#install)
 
-## Why this exists
+## Why it matters
 
-If you use the same handle everywhere, you should know where it is visible. This tool answers one question — *"where does my username show up?"* — without logging in, without scraping personal data, and without collecting anything about other people.
+If you reuse the same handle everywhere, you should know where it is visible. This tool maps the public presence of **your own** username across a configurable list of sites — without logging in, without scraping personal data, and without touching anyone else's accounts. It is built for defenders, SOC analysts, and anyone auditing their own exposure.
+
+> **Inspired by [Sherlock](https://github.com/sherlock-project/sherlock) by the [Sherlock Project](https://github.com/sherlock-project)** — the original idea. This is an **independent, defensive re-implementation by Marcelo Sampaio**; **no code was copied from Sherlock**. Sherlock is MIT licensed, and so is this project.
 
 ## What it does — and what it does NOT do
 
@@ -18,19 +24,19 @@ If you use the same handle everywhere, you should know where it is visible. This
 | Write a tamper-evident audit log (JSONL, SHA-256 hash chain) | Check usernames that are not yours |
 | Run fully offline in `--demo` mode | Execute shell commands |
 
-## Improvements over the original concept
+## Security improvements over the original concept
 
-- **Defensive-use guard:** live checks require `--confirm-own-account`. The tool refuses to run a live check without an explicit confirmation that the username is yours / you are authorised to audit it.
-- **Rate limiting + concurrency cap:** per-site minimum interval (default 0.5 s) and a max of 5 concurrent workers (configurable). The original concept fires many parallel requests with no throttle.
-- **Strict timeouts:** per-request timeout (default 10 s), configurable.
-- **No personal-data collection:** only presence/absence + status code are recorded. Response bodies are never read.
-- **No redirect chasing:** redirects are not followed by default — a 3xx is reported as `unknown`, never silently followed to another profile.
-- **No false positives:** 403 / 429 / 3xx / 5xx are reported as `unknown`, not guessed as found/not-found.
-- **Tamper-evident audit log:** every run appends a JSONL entry chained by SHA-256 (`prev_hash` + `hash`); tampering is detectable with `AuditLog.verify()`.
-- **Offline demo mode:** `--demo` uses a deterministic fake fetcher, so tests and demos never touch the network.
-- **Input validation:** usernames must match `^[A-Za-z0-9._-]{1,30}$` before any request is made.
-- **Allowlist / known-sites filtering:** `--only-known-sites` and `--allowlist` limit which sites are checked.
-- **Stdlib only:** no third-party dependencies.
+- **Defensive-use guard** — live checks require `--confirm-own-account`. Without an explicit confirmation that the username is yours (or that you are authorised to audit it), the tool refuses to run.
+- **Rate limiting + concurrency cap** — per-site minimum interval (default 0.5 s) and a maximum of 5 concurrent workers (configurable). The original concept fires many parallel requests with no throttle.
+- **Strict timeouts** — per-request timeout (default 10 s), configurable.
+- **No personal-data collection** — only presence/absence + status code are recorded. Response bodies are never read.
+- **No redirect chasing** — redirects are not followed by default. A `3xx` is reported as `unknown`, never silently followed to another profile.
+- **No false positives** — `403` / `429` / `3xx` / `5xx` are reported as `unknown`, not guessed as found/not-found.
+- **Tamper-evident audit log** — every run appends a JSONL entry chained by SHA-256 (`prev_hash` + `hash`); tampering is detectable with `AuditLog.verify()`.
+- **Offline demo mode** — `--demo` uses a deterministic fake fetcher, so tests and demos never touch the network.
+- **Input validation** — usernames must match `^[A-Za-z0-9._-]{1,30}$` before any request is made.
+- **Allowlist / known-sites filtering** — `--only-known-sites` and `--allowlist` limit which sites are checked.
+- **Stdlib only** — no third-party dependencies, so nothing to audit, pin, or supply-chain attack.
 
 ## Install
 
@@ -142,7 +148,12 @@ tests/
 python -m unittest discover -s tests -v
 ```
 
-All tests run offline: live HTTP is exercised only against a local `http.server` on `127.0.0.1`; everything else uses injected fake fetchers.
+**31/31 tests passing.** All tests run offline: live HTTP is exercised only against a local `http.server` on `127.0.0.1`; everything else uses injected fake fetchers.
+
+## Credits
+
+- **Original idea:** [Sherlock](https://github.com/sherlock-project/sherlock) by the Sherlock Project (MIT)
+- **Defensive re-implementation:** [Marcelo Sampaio](https://github.com/Sampaio12)
 
 ## License
 

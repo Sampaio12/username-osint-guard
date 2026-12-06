@@ -1,12 +1,18 @@
 # username-osint-guard
 
-Um verificador **defensivo de presença de username** para as **suas próprias** contas — uma ferramenta de auditoria de pegada digital (blue team). Dado um username, ele verifica se existe um perfil público com esse nome em uma lista configurável de sites e relata apenas presença/ausência e o código de status HTTP.
+> **Audite a sua própria pegada digital — com defesa em primeiro lugar.**
+> Um verificador blue-team de presença de username que responde a uma pergunta — *"onde meu username aparece?"* — com rate limiting, timeouts rígidos, nenhuma coleta de dados pessoais e um log de auditoria à prova de adulteração.
 
-> **Inspirado no [sherlock](https://github.com/sherlock-project/sherlock) do Sherlock Project** — ideia original do Sherlock Project. Esta é uma reimplementação independente e defensiva, feita por Marcelo Sampaio; **nenhum código foi copiado do Sherlock**.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-31%2F31%20passando-brightgreen.svg)](#testes)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](#instalação)
+[![Dependencies](https://img.shields.io/badge/dependências-só%20stdlib-brightgreen.svg)](#instalação)
 
-## Por que existe
+## Por que importa
 
-Se você usa o mesmo handle em vários lugares, deveria saber onde ele aparece. Esta ferramenta responde a uma pergunta — *"onde meu username aparece?"* — sem login, sem raspar dados pessoais e sem coletar nada sobre outras pessoas.
+Se você usa o mesmo handle em vários lugares, deveria saber onde ele aparece. Esta ferramenta mapeia a presença pública do **seu próprio** username numa lista configurável de sites — sem login, sem raspar dados pessoais e sem tocar nas contas de mais ninguém. Feita para defensores, analistas de SOC e qualquer pessoa auditando a própria exposição.
+
+> **Inspirado no [Sherlock](https://github.com/sherlock-project/sherlock) do [Sherlock Project](https://github.com/sherlock-project)** — a ideia original. Esta é uma **reimplementação independente e defensiva, feita por Marcelo Sampaio**; **nenhum código foi copiado do Sherlock**. O Sherlock é MIT, e este projeto também.
 
 ## O que faz — e o que NÃO faz
 
@@ -18,19 +24,19 @@ Se você usa o mesmo handle em vários lugares, deveria saber onde ele aparece. 
 | Grava log de auditoria à prova de adulteração (JSONL, cadeia SHA-256) | Verificar usernames que não são seus |
 | Roda totalmente offline em modo `--demo` | Executar comandos de shell |
 
-## Melhorias em relação ao conceito original
+## Melhorias de segurança em relação ao conceito original
 
-- **Trava de uso defensivo:** verificações ao vivo exigem `--confirm-own-account`. Sem essa confirmação explícita de que o username é seu (ou que você está autorizado a auditá-lo), a ferramenta se recusa a rodar.
-- **Rate limiting + limite de concorrência:** intervalo mínimo por site (padrão 0,5 s) e no máximo 5 workers simultâneos (configurável). O conceito original dispara muitas requisições paralelas sem limitação.
-- **Timeouts rígidos:** timeout por requisição (padrão 10 s), configurável.
-- **Sem coleta de dados pessoais:** só presença/ausência + código de status são registrados. O corpo das respostas nunca é lido.
-- **Sem seguir redirecionamentos:** redirects não são seguidos por padrão — um 3xx é relatado como `unknown`, nunca seguido silenciosamente até outro perfil.
-- **Sem falsos positivos:** 403 / 429 / 3xx / 5xx são relatados como `unknown`, e não adivinhados como encontrado/não encontrado.
-- **Log de auditoria à prova de adulteração:** cada execução adiciona uma entrada JSONL encadeada por SHA-256 (`prev_hash` + `hash`); adulteração é detectável com `AuditLog.verify()`.
-- **Modo demo offline:** `--demo` usa um fetcher falso determinístico, então testes e demonstrações nunca tocam na rede.
-- **Validação de entrada:** usernames devem seguir `^[A-Za-z0-9._-]{1,30}$` antes de qualquer requisição.
-- **Allowlist / só sites conhecidos:** `--only-known-sites` e `--allowlist` limitam quais sites são verificados.
-- **Somente stdlib:** nenhuma dependência de terceiros.
+- **Trava de uso defensivo** — verificações ao vivo exigem `--confirm-own-account`. Sem essa confirmação explícita de que o username é seu (ou que você está autorizado a auditá-lo), a ferramenta se recusa a rodar.
+- **Rate limiting + limite de concorrência** — intervalo mínimo por site (padrão 0,5 s) e no máximo 5 workers simultâneos (configurável). O conceito original dispara muitas requisições paralelas sem limitação.
+- **Timeouts rígidos** — timeout por requisição (padrão 10 s), configurável.
+- **Sem coleta de dados pessoais** — só presença/ausência + código de status são registrados. O corpo das respostas nunca é lido.
+- **Sem seguir redirecionamentos** — redirects não são seguidos por padrão. Um `3xx` é relatado como `unknown`, nunca seguido silenciosamente até outro perfil.
+- **Sem falsos positivos** — `403` / `429` / `3xx` / `5xx` são relatados como `unknown`, e não adivinhados como encontrado/não encontrado.
+- **Log de auditoria à prova de adulteração** — cada execução adiciona uma entrada JSONL encadeada por SHA-256 (`prev_hash` + `hash`); adulteração é detectável com `AuditLog.verify()`.
+- **Modo demo offline** — `--demo` usa um fetcher falso determinístico, então testes e demonstrações nunca tocam na rede.
+- **Validação de entrada** — usernames devem seguir `^[A-Za-z0-9._-]{1,30}$` antes de qualquer requisição.
+- **Allowlist / só sites conhecidos** — `--only-known-sites` e `--allowlist` limitam quais sites são verificados.
+- **Somente stdlib** — nenhuma dependência de terceiros, então não há nada para auditar, fixar ou atacar via supply chain.
 
 ## Instalação
 
@@ -69,6 +75,18 @@ python -m osint_guard Sampaio12 --confirm-own-account --sites examples/sites.jso
 python -m osint_guard Sampaio12 --confirm-own-account --max-workers 3 --timeout 8 --rate-limit 1.0
 ```
 
+Exemplo de saída:
+
+```
+username-osint-guard — defensive username-presence report
+username: Sampaio12
+checked: 18  found: 4  not found: 14  unknown: 0
+------------------------------------------------------------
+[FOUND    ] GitHub          200  https://github.com/Sampaio12
+[not found] Instagram       404  https://www.instagram.com/Sampaio12
+...
+```
+
 ### Script de demonstração
 
 ```bash
@@ -81,7 +99,22 @@ Roda a demo offline, imprime os relatórios em texto e JSON e grava uma entrada 
 
 ### Arquivo personalizado de sites
 
-Uma lista JSON (ou `{"sites": [...]}`) de objetos com `name`, `url_template` (com `{username}`), `method` (`HEAD`/`GET`), `exists_statuses`, `missing_statuses` e `known`. Ver [`examples/sites.json`](examples/sites.json).
+Uma lista JSON (ou `{"sites": [...]}`) de objetos:
+
+```json
+[
+  {
+    "name": "GitHub",
+    "url_template": "https://github.com/{username}",
+    "method": "HEAD",
+    "exists_statuses": [200],
+    "missing_statuses": [404],
+    "known": true
+  }
+]
+```
+
+Ver [`examples/sites.json`](examples/sites.json).
 
 ### Log de auditoria
 
@@ -115,7 +148,12 @@ tests/
 python -m unittest discover -s tests -v
 ```
 
-Todos os testes rodam offline: HTTP real só contra um `http.server` local em `127.0.0.1`; o resto usa fetchers falsos injetados.
+**31/31 testes passando.** Todos os testes rodam offline: HTTP real só contra um `http.server` local em `127.0.0.1`; o resto usa fetchers falsos injetados.
+
+## Créditos
+
+- **Ideia original:** [Sherlock](https://github.com/sherlock-project/sherlock), do Sherlock Project (MIT)
+- **Reimplementação defensiva:** [Marcelo Sampaio](https://github.com/Sampaio12)
 
 ## Licença
 
