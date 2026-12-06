@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+audit.jsonl
+report.json
+report.txt
+examples/demo-audit.jsonl
+.DS_Store

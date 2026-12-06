@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "username-osint-guard"
+version = "1.0.0"
+description = "Defensive username-presence checker for your own accounts (blue-team digital-footprint audit)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Marcelo Sampaio", email = "marcelosampaio165@gmail.com" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Sampaio12/username-osint-guard"
+Repository = "https://github.com/Sampaio12/username-osint-guard"
+
+[project.scripts]
+username-osint-guard = "osint_guard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["osint_guard*"]
